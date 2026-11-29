@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Shorts Command</title>
+<title>Command Center</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -210,12 +210,56 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   .brand h1{font-size:17px}
   .tile .big{font-size:23px}
 }
+/* Command Center tabs (Today / Projects) */
+.cctabs{max-width:1180px;margin:14px auto 0;display:flex}
+.cctabs .seg button{padding:9px 16px;font-size:14px}
+.cchead{display:flex;align-items:baseline;gap:10px;margin:18px 0 4px}
+.cchead h2{font-size:18px}
+.cchead small{color:var(--muted)}
+.ccage{font-size:12px;color:var(--faint)}
+.ccage.amber{color:var(--warn)} .ccage.red,.ccred{color:#ff6b6b}
+.ccamber{color:var(--warn)}
+.cclist{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.ccrow{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:11px;padding:11px 13px;cursor:pointer}
+.ccrow.urgent{border-left-color:#ff6b6b}
+.ccrow.soon{border-left-color:var(--warn)}
+.ccrow:hover{border-color:var(--accent)}
+.ccmain{flex:1;min-width:0}
+.cct{font-weight:600;overflow-wrap:anywhere}
+.ccd{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.ccsev{background:#ff6b6b;color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-right:6px}
+.ccdot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:0 0 auto;display:inline-block}
+.ccgo{flex:0 0 auto;text-decoration:none;font-size:12.5px;padding:6px 10px}
+.ccempty{color:var(--muted);padding:12px}
+.ccgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-top:14px;align-items:start}
+.ccgrid>.ccage,.ccgrid>.panel,.ccgrid>.footnote,.ccgrid>p{grid-column:1/-1}
+.cccard{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:14px;padding:16px;min-width:0}
+.cccard h3{display:flex;gap:8px;align-items:center;font-size:15px;margin-bottom:8px}
+.ccnote{color:var(--muted);font-size:13px;margin:6px 0}
+.cckpis{display:flex;flex-wrap:wrap;gap:18px;margin:8px 0 10px}
+.ccbig{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.ccup{color:var(--good);font-size:12px;margin-left:3px} .ccdown{color:#ff6b6b;font-size:12px;margin-left:3px}
+.cclab{color:var(--faint);font-size:12px}
+.ccneeds{margin:6px 0 10px;padding-left:18px;font-size:13px}
+.ccneeds a{color:var(--accent)}
+.ccitems{list-style:none;padding:0;margin:0;font-size:13px}
+.ccitems li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.ccitems small{display:block;color:var(--faint)}
+.ccitems a{text-decoration:none}
+.ccbadge{font-size:11.5px;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:1px 8px;align-self:flex-start;white-space:nowrap}
+.ccmac{font-size:11px;color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:0 4px}
+.ccideas{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.ccideas h4{margin:0 0 6px;font-size:13px;color:var(--accent)}
+.ccideas ol{margin:0;padding-left:18px;font-size:13px;display:grid;gap:6px}
+.ccideas div{color:var(--muted);font-size:12.5px}
+.ccsize{font-size:11px;color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+@media (max-width:560px){.ccgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
   <div class="head-row">
-    <div class="brand"><span class="dot"></span><h1>Shorts Command</h1></div>
+    <div class="brand"><span class="dot"></span><h1>Command Center</h1></div>
     <span class="updated" id="updated"></span>
     <span class="spacer"></span>
     <div class="seg" id="scopeSeg" role="group" aria-label="Which videos">
@@ -233,6 +277,10 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </header>
 
 <div class="wrap">
+  <nav class="cctabs" id="ccTabs"><div class="seg" role="group" aria-label="View"><button data-tab="today">Today</button><button data-tab="projects">Projects</button><button data-tab="shorts">Shorts</button></div></nav>
+  <div id="ccToday" hidden></div>
+  <div id="ccProjects" hidden></div>
+  <div id="shortsView">
   <!-- setup panel (no key yet) -->
   <section class="panel" id="setup" hidden>
     <h2>Connect your YouTube key</h2>
@@ -301,6 +349,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     </div>
     <div class="empty" id="emptyState" hidden>No videos match.</div>
     <p class="footnote">Shorts = videos up to 3 minutes (YouTube's own cutoff). Counts are live from the YouTube Data API and refresh every 30 min while open. <span id="trackNote"></span> <a href="#" id="themeToggle">Toggle theme</a></p>
+  </div>
   </div>
 </div>
 
@@ -795,6 +844,157 @@ $("#themeToggle").onclick=e=>{
 [...$("#scopeSeg").children].forEach(b=>b.setAttribute("aria-pressed", b.dataset.scope===state.scope));
 $("#period").value = String(state.period);
 if(state.key) loadAll(); else showSetup();
+</script>
+<script>
+/* Command Center: Today + Projects tabs. Project data = encrypted snapshot the Mac publishes to a secret gist every 30 min. */
+const CC_GIST = "https://gist.githubusercontent.com/s3ven2026/879f190722bbc58fbe193b19d50a7fcf/raw/snapshot.enc.json";
+const CC_COLOR = { "daily-stories":"#8b5cf6", rashtratimes:"#ef4444", raveconnects:"#ec4899", goalify:"#22c55e" };
+const ccColor = id => CC_COLOR[id] || "var(--accent)";
+const CC_PER_PROJECT = 3; // Today stays short: all urgent rows, then up to 3 per project, rest behind "+N more"
+const cc = { tab: LS.get("cc_tab","today"), snap:null, err:"", refreshErr:"", busy:false, open:new Set() };
+
+/* --- decrypt: same code as tools/seal.mjs in the Command Center repo --- */
+const ccUnb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function ccDeriveKey(passphrase, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, base,
+    { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+}
+async function ccUnseal(file, passphrase) {
+  const key = await ccDeriveKey(passphrase, ccUnb64(file.salt));
+  try {
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ccUnb64(file.iv) }, key, ccUnb64(file.ct)));
+  } catch { throw new Error('bad passphrase'); }
+}
+
+/* --- data --- */
+// Each publish uses a fresh salt, so the passphrase (not a derived key) is kept, like the YouTube key above.
+async function ccLoad(pass = LS.get("cc_pass", null)) {
+  if (!pass || cc.busy) { ccRender(); return; }
+  cc.busy = true; cc.refreshErr = "";
+  try {
+    const res = await fetch(CC_GIST + "?t=" + Math.floor(Date.now() / 60e3), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const file = await res.json();
+    if (file.v !== 1) throw new Error("nothing published yet");
+    cc.snap = JSON.parse(await ccUnseal(file, pass));
+    LS.set("cc_pass", pass); cc.err = "";
+  } catch (e) {
+    if (e.message === "bad passphrase") { LS.del("cc_pass"); cc.snap = null; cc.err = "Passphrase didn't work. Check CC_SNAPSHOT_PASSPHRASE in ~/command-center/.env.local."; }
+    else cc.refreshErr = "couldn't refresh (" + e.message + ")";
+  } finally { cc.busy = false; ccRender(); }
+}
+
+function ccAge() {
+  if (!cc.snap) return "";
+  const h = (Date.now() - new Date(cc.snap.generatedAt)) / 36e5;
+  const cls = h > 12 ? "red" : h > 2 ? "amber" : "";
+  return `<span class="ccage ${cls}">Project data updated ${relTime(cc.snap.generatedAt)}</span>${cc.refreshErr ? ` <span class="ccage amber">· ${esc(cc.refreshErr)}</span>` : ""}`;
+}
+
+/* --- Today --- */
+function ccTodayRows() {
+  const rows = [];
+  for (const p of (cc.snap?.panels || [])) for (const n of p.needsMe) rows.push({
+    sev: n.severity || "soon", title: n.title, project: p.title, id: p.id, color: ccColor(p.id), since: n.since,
+    href: n.href && !n.href.startsWith("http://localhost") ? n.href : null,
+  });
+  if (typeof insights === "function" && state.videos.length) for (const i of insights()) {
+    if (i.kind === "mover") continue;
+    rows.push({ sev: "soon", title: i.title, project: "Shorts · " + (i.ch ? i.ch.name : ""), id: null, color: i.ch ? i.ch.color : "var(--accent)",
+      detail: i.detail, href: i.url, kind: i.kind });
+  }
+  const rank = { urgent: 0, soon: 1 };
+  rows.sort((a, b) => rank[a.sev] - rank[b.sev] || (a.since || "9").localeCompare(b.since || "9"));
+  const seen = {}, hidden = {}, out = [];
+  for (const r of rows) {
+    const k = r.project;
+    seen[k] = (seen[k] || 0) + 1;
+    if (r.sev === "urgent" || seen[k] <= CC_PER_PROJECT) out.push(r);
+    else (hidden[k] ||= { n: 0, r }).n++;
+  }
+  for (const [k, h] of Object.entries(hidden)) out.push({ sev: "soon", title: `+${h.n} more from ${k}`, project: "Open the project card", id: h.r.id, color: h.r.color });
+  return out;
+}
+function ccToday() {
+  const rows = ccTodayRows();
+  const urgent = rows.filter(r => r.sev === "urgent").length;
+  const head = `<div class="cchead"><h2>Needs you today</h2><small>${urgent ? `<b class="ccred">${urgent} urgent</b> · ` : ""}${rows.length} item${rows.length === 1 ? "" : "s"}</small></div>${ccAge()}`;
+  const lock = LS.get("cc_pass", null) ? "" : `<li class="ccrow ccunlock" data-go="projects"><span class="ccdot" style="--c:var(--accent)"></span><div><div class="cct">Unlock to see projects</div><div class="ccd">Rashtra Times, RaveConnects, Goalify, Daily Stories</div></div></li>`;
+  const list = rows.map(r => `<li class="ccrow ${r.sev}" ${r.id ? `data-card="${r.id}"` : ""}>
+      <span class="ccdot" style="--c:${r.color}"></span>
+      <div class="ccmain"><div class="cct">${r.sev === "urgent" ? '<span class="ccsev">Urgent</span>' : ""}${esc(r.title)}</div>
+        <div class="ccd">${esc(r.project)}${r.detail ? " · " + esc(r.detail) : ""}${r.since ? " · waiting " + relTime(r.since) : ""}</div></div>
+      ${r.href ? `<a class="btn ccgo" href="${r.href}" target="_blank" rel="noopener">${r.kind === "breakout" ? "Watch" : "Open"} ↗</a>` : ""}
+    </li>`).join("");
+  return head + `<ul class="cclist">${lock}${list || (lock ? "" : '<li class="ccempty">Nothing needs you right now.</li>')}</ul>`;
+}
+
+/* --- Projects --- */
+function ccCard(p) {
+  const ideas = cc.snap.ideas?.[p.id];
+  const dot = { ok: "var(--good)", warn: "var(--warn)", error: "#ff6b6b", "not-connected": "var(--faint)" }[p.status];
+  const kpis = p.kpis.map(k => `<div class="cck"><div class="ccbig">${esc(String(k.value))}${typeof k.value === "number" && k.avg7 != null && k.value !== k.avg7
+      ? `<span class="${k.value > k.avg7 ? "ccup" : "ccdown"}">${k.value > k.avg7 ? "▲" : "▼"}</span>` : ""}</div><div class="cclab">${esc(k.label)}</div></div>`).join("");
+  const needs = p.needsMe.map(n => `<li class="${n.severity === "urgent" ? "ccred" : "ccamber"}">${esc(n.title)}${n.href && !n.href.startsWith("http://localhost") ? ` <a href="${n.href}" target="_blank" rel="noopener">Open ↗</a>` : ""}</li>`).join("");
+  const all = p.items, open = cc.open.has(p.id), shown = open ? all : all.slice(0, 8);
+  const items = shown.map(it => `<li><span>${it.href ? `<a href="${it.href}" target="_blank" rel="noopener">${esc(it.title)}</a>` : esc(it.title)}${it.macOnly ? ' <span class="ccmac">on Mac</span>' : ""}${it.subtitle ? `<small>${esc(it.subtitle)}</small>` : ""}</span>${it.badge ? `<span class="ccbadge">${esc(it.badge)}</span>` : ""}</li>`).join("")
+    + (all.length > 8 ? `<li><button class="linkbtn" data-more="${p.id}">${open ? "Show less" : `+${all.length - 8} more`}</button></li>` : "");
+  const idea = ideas?.ideas?.length ? `<div class="ccideas"><h4>Ideas to improve</h4><ol>${ideas.ideas.map(i => `<li><b>${esc(i.title)}</b> <span class="ccsize">${esc(i.size)}</span><div>${esc(i.why)}</div></li>`).join("")}</ol></div>`
+    : ideas?.error ? `<div class="ccideas"><h4>Ideas to improve</h4><p class="ccnote">${esc(ideas.error)}</p></div>` : "";
+  const thin = p.status === "error" || (p.status === "not-connected" && !p.kpis.length);
+  return `<section class="cccard" id="card-${p.id}" style="--c:${ccColor(p.id)}">
+    <h3><span class="ccdot" style="--c:${dot}"></span>${esc(p.title)}</h3>
+    ${p.note ? `<p class="ccnote ${p.status === "error" ? "ccred" : ""}">${esc(p.note)}</p>` : ""}
+    ${thin ? "" : `${kpis ? `<div class="cckpis">${kpis}</div>` : ""}${needs ? `<ul class="ccneeds">${needs}</ul>` : ""}${items ? `<ul class="ccitems">${items}</ul>` : ""}${idea}`}
+  </section>`;
+}
+function ccProjects() {
+  if (!LS.get("cc_pass", null)) return `<section class="panel"><h2>Unlock projects</h2>
+    <p>Project data is encrypted on your Mac before it's published. Type the passphrase once in this browser (it's <code>CC_SNAPSHOT_PASSPHRASE</code> in <code>~/command-center/.env.local</code>).</p>
+    <div class="keyrow"><input id="ccPass" type="password" placeholder="Passphrase" autocomplete="off" spellcheck="false"><button class="btn primary" id="ccUnlock">${cc.busy ? "Unlocking…" : "Unlock"}</button></div>
+    <div class="err">${esc(cc.err)}</div></section>`;
+  if (!cc.snap) return `<p class="ccnote">${cc.busy ? "Loading project data…" : esc(cc.refreshErr || "No project data yet.")}</p>`;
+  let html = ccAge();
+  for (const p of cc.snap.panels) html += ccCard(p);
+  return html + `<p class="footnote"><a href="#" id="ccLock">Lock this browser</a></p>`;
+}
+
+/* --- tabs --- */
+function ccRender() {
+  const t = cc.tab;
+  document.querySelectorAll("#ccTabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === t));
+  $("#ccToday").hidden = t !== "today"; $("#ccProjects").hidden = t !== "projects"; $("#shortsView").hidden = t !== "shorts";
+  $("#scopeSeg").hidden = $("#settingsBtn").hidden = t !== "shorts";
+  if (t === "today") $("#ccToday").innerHTML = ccToday();
+  if (t === "projects") $("#ccProjects").innerHTML = `<div class="ccgrid">${ccProjects()}</div>`;
+}
+function ccGo(tab, cardId) {
+  cc.tab = tab; LS.set("cc_tab", tab); ccRender();
+  if (cardId) document.getElementById("card-" + cardId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("#ccTabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) ccGo(b.dataset.tab); });
+$("#ccToday").addEventListener("click", e => {
+  if (e.target.closest("a")) return;
+  const r = e.target.closest("[data-card],[data-go]"); if (!r) return;
+  r.dataset.card ? ccGo("projects", r.dataset.card) : ccGo(r.dataset.go);
+});
+$("#ccProjects").addEventListener("click", e => {
+  if (e.target.id === "ccUnlock") { const v = $("#ccPass").value.trim(); if (v) { cc.err = ""; ccLoad(v); ccRender(); } }
+  if (e.target.id === "ccLock") { e.preventDefault(); LS.del("cc_pass"); cc.snap = null; ccRender(); }
+  const m = e.target.closest("[data-more]"); if (m) { const id = m.dataset.more; cc.open.has(id) ? cc.open.delete(id) : cc.open.add(id); ccRender(); }
+});
+$("#ccProjects").addEventListener("keydown", e => { if (e.target.id === "ccPass" && e.key === "Enter") $("#ccUnlock").click(); });
+$("#refreshBtn").addEventListener("click", () => ccLoad());
+setInterval(() => { if (!document.hidden) ccLoad(); }, AUTO_MS);
+const ccShortsRender = renderAll;
+renderAll = function () { ccShortsRender(); if (cc.tab === "today") ccRender(); };
+
+/* self-check: the pasted decrypt must match tools/seal.mjs */
+ccUnseal({"v":1,"salt":"zyk7E3qtEusEQxMxAft3Lw==","iv":"TGQU+hzcdgDy/0Zv","ct":"Rg5kJoR18IUUeJtO6qyHoTd03DsC8qyA"}, "selfcheck")
+  .then(t => console.assert(t === '{"ok":1}', "cc unseal vector"), e => console.assert(false, "cc unseal vector: " + e.message));
+
+ccRender(); ccLoad();
 </script>
 </body>
 </html>
