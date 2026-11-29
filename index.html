@@ -254,6 +254,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .ccideas div{color:var(--muted);font-size:12.5px}
 .ccsize{font-size:11px;color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:0 5px}
 @media (max-width:560px){.ccgrid{grid-template-columns:1fr}}
+.ccytideas{margin-top:16px}
+.ccytideas .ccideas{margin:0;border:0;padding:0}
 </style>
 </head>
 <body>
@@ -281,6 +283,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <div id="ccToday" hidden></div>
   <div id="ccProjects" hidden></div>
   <div id="shortsView">
+  <div id="ccYtIdeas"></div>
   <!-- setup panel (no key yet) -->
   <section class="panel" id="setup" hidden>
     <h2>Connect your YouTube key</h2>
@@ -931,6 +934,13 @@ function ccToday() {
 }
 
 /* --- Projects --- */
+function ccIdeasBlock(ideas, card) {
+  const body = ideas?.ideas?.length ? `<ol>${ideas.ideas.map(i => `<li><b>${esc(i.title)}</b> <span class="ccsize">${esc(i.size)}</span><div>${esc(i.why)}</div></li>`).join("")}</ol>`
+    : ideas?.error ? `<p class="ccnote">${esc(ideas.error)}</p>` : "";
+  if (!body) return "";
+  return card ? `<section class="cccard ccytideas" style="--c:#ff0033"><div class="ccideas"><h4>Ideas to improve · YouTube</h4>${body}</div></section>`
+    : `<div class="ccideas"><h4>Ideas to improve</h4>${body}</div>`;
+}
 function ccCard(p) {
   const ideas = cc.snap.ideas?.[p.id];
   const dot = { ok: "var(--good)", warn: "var(--warn)", error: "#ff6b6b", "not-connected": "var(--faint)" }[p.status];
@@ -940,8 +950,7 @@ function ccCard(p) {
   const all = p.items, open = cc.open.has(p.id), shown = open ? all : all.slice(0, 8);
   const items = shown.map(it => `<li><span>${it.href ? `<a href="${it.href}" target="_blank" rel="noopener">${esc(it.title)}</a>` : esc(it.title)}${it.macOnly ? ' <span class="ccmac">on Mac</span>' : ""}${it.subtitle ? `<small>${esc(it.subtitle)}</small>` : ""}</span>${it.badge ? `<span class="ccbadge">${esc(it.badge)}</span>` : ""}</li>`).join("")
     + (all.length > 8 ? `<li><button class="linkbtn" data-more="${p.id}">${open ? "Show less" : `+${all.length - 8} more`}</button></li>` : "");
-  const idea = ideas?.ideas?.length ? `<div class="ccideas"><h4>Ideas to improve</h4><ol>${ideas.ideas.map(i => `<li><b>${esc(i.title)}</b> <span class="ccsize">${esc(i.size)}</span><div>${esc(i.why)}</div></li>`).join("")}</ol></div>`
-    : ideas?.error ? `<div class="ccideas"><h4>Ideas to improve</h4><p class="ccnote">${esc(ideas.error)}</p></div>` : "";
+  const idea = ccIdeasBlock(ideas);
   const thin = p.status === "error" || (p.status === "not-connected" && !p.kpis.length);
   return `<section class="cccard" id="card-${p.id}" style="--c:${ccColor(p.id)}">
     <h3><span class="ccdot" style="--c:${dot}"></span>${esc(p.title)}</h3>
@@ -968,6 +977,7 @@ function ccRender() {
   $("#scopeSeg").hidden = $("#settingsBtn").hidden = t !== "shorts";
   if (t === "today") $("#ccToday").innerHTML = ccToday();
   if (t === "projects") $("#ccProjects").innerHTML = `<div class="ccgrid">${ccProjects()}</div>`;
+  if (t === "shorts") $("#ccYtIdeas").innerHTML = ccIdeasBlock(cc.snap?.ideas?.youtube, true);
 }
 function ccGo(tab, cardId) {
   cc.tab = tab; LS.set("cc_tab", tab); ccRender();
