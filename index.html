@@ -732,7 +732,7 @@ function render(){
     </tr>`;
   }).join("");
 }
-function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function esc(s){return String(s ?? "").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 
 /* ---- events ---- */
 function showSetup(){ $("#setup").hidden=false; $("#dashboard").hidden=true; }
@@ -853,6 +853,8 @@ if(state.key) loadAll(); else showSetup();
 const CC_GIST = "https://gist.githubusercontent.com/s3ven2026/879f190722bbc58fbe193b19d50a7fcf/raw/snapshot.enc.json";
 const CC_COLOR = { "daily-stories":"#8b5cf6", rashtratimes:"#ef4444", raveconnects:"#ec4899", goalify:"#22c55e" };
 const ccColor = id => CC_COLOR[id] || "var(--accent)";
+// Links come from DB slugs and other services: only http(s), always escaped.
+const ccHref = h => /^https?:\/\//i.test(h || "") ? esc(h) : null;
 const CC_PER_PROJECT = 3; // Today stays short: all urgent rows, then up to 3 per project, rest behind "+N more"
 const cc = { tab: LS.get("cc_tab","today"), snap:null, err:"", refreshErr:"", busy:false, open:new Set() };
 
@@ -880,8 +882,11 @@ async function ccLoad(pass = LS.get("cc_pass", null)) {
     if (!res.ok) throw new Error("HTTP " + res.status);
     const file = await res.json();
     if (file.v !== 1) throw new Error("nothing published yet");
-    cc.snap = JSON.parse(await ccUnseal(file, pass));
+    const next = JSON.parse(await ccUnseal(file, pass));
     LS.set("cc_pass", pass); cc.err = "";
+    // The gist CDN can serve an older copy for a few minutes: never step back in time.
+    if (cc.snap && next.generatedAt < cc.snap.generatedAt) cc.refreshErr = "couldn't refresh (older copy)";
+    else cc.snap = next;
   } catch (e) {
     if (e.message === "bad passphrase") { LS.del("cc_pass"); cc.snap = null; cc.err = "Passphrase didn't work. Check CC_SNAPSHOT_PASSPHRASE in ~/command-center/.env.local."; }
     else cc.refreshErr = "couldn't refresh (" + e.message + ")";
@@ -924,11 +929,11 @@ function ccToday() {
   const urgent = rows.filter(r => r.sev === "urgent").length;
   const head = `<div class="cchead"><h2>Needs you today</h2><small>${urgent ? `<b class="ccred">${urgent} urgent</b> · ` : ""}${rows.length} item${rows.length === 1 ? "" : "s"}</small></div>${ccAge()}`;
   const lock = LS.get("cc_pass", null) ? "" : `<li class="ccrow ccunlock" data-go="projects"><span class="ccdot" style="--c:var(--accent)"></span><div><div class="cct">Unlock to see projects</div><div class="ccd">Rashtra Times, RaveConnects, Goalify, Daily Stories</div></div></li>`;
-  const list = rows.map(r => `<li class="ccrow ${r.sev}" ${r.id ? `data-card="${r.id}"` : ""}>
+  const list = rows.map(r => `<li class="ccrow ${esc(r.sev)}" ${r.id ? `data-card="${esc(r.id)}"` : ""}>
       <span class="ccdot" style="--c:${r.color}"></span>
       <div class="ccmain"><div class="cct">${r.sev === "urgent" ? '<span class="ccsev">Urgent</span>' : ""}${esc(r.title)}</div>
         <div class="ccd">${esc(r.project)}${r.detail ? " · " + esc(r.detail) : ""}${r.since ? " · waiting " + relTime(r.since) : ""}</div></div>
-      ${r.href ? `<a class="btn ccgo" href="${r.href}" target="_blank" rel="noopener">${r.kind === "breakout" ? "Watch" : "Open"} ↗</a>` : ""}
+      ${ccHref(r.href) ? `<a class="btn ccgo" href="${ccHref(r.href)}" target="_blank" rel="noopener">${r.kind === "breakout" ? "Watch" : "Open"} ↗</a>` : ""}
     </li>`).join("");
   return head + `<ul class="cclist">${lock}${list || (lock ? "" : '<li class="ccempty">Nothing needs you right now.</li>')}</ul>`;
 }
@@ -946,13 +951,13 @@ function ccCard(p) {
   const dot = { ok: "var(--good)", warn: "var(--warn)", error: "#ff6b6b", "not-connected": "var(--faint)" }[p.status];
   const kpis = p.kpis.map(k => `<div class="cck"><div class="ccbig">${esc(String(k.value))}${typeof k.value === "number" && k.avg7 != null && k.value !== k.avg7
       ? `<span class="${k.value > k.avg7 ? "ccup" : "ccdown"}">${k.value > k.avg7 ? "▲" : "▼"}</span>` : ""}</div><div class="cclab">${esc(k.label)}</div></div>`).join("");
-  const needs = p.needsMe.map(n => `<li class="${n.severity === "urgent" ? "ccred" : "ccamber"}">${esc(n.title)}${n.href && !n.href.startsWith("http://localhost") ? ` <a href="${n.href}" target="_blank" rel="noopener">Open ↗</a>` : ""}</li>`).join("");
+  const needs = p.needsMe.map(n => `<li class="${n.severity === "urgent" ? "ccred" : "ccamber"}">${esc(n.title)}${ccHref(n.href) && !n.href.startsWith("http://localhost") ? ` <a href="${ccHref(n.href)}" target="_blank" rel="noopener">Open ↗</a>` : ""}</li>`).join("");
   const all = p.items, open = cc.open.has(p.id), shown = open ? all : all.slice(0, 8);
-  const items = shown.map(it => `<li><span>${it.href ? `<a href="${it.href}" target="_blank" rel="noopener">${esc(it.title)}</a>` : esc(it.title)}${it.macOnly ? ' <span class="ccmac">on Mac</span>' : ""}${it.subtitle ? `<small>${esc(it.subtitle)}</small>` : ""}</span>${it.badge ? `<span class="ccbadge">${esc(it.badge)}</span>` : ""}</li>`).join("")
-    + (all.length > 8 ? `<li><button class="linkbtn" data-more="${p.id}">${open ? "Show less" : `+${all.length - 8} more`}</button></li>` : "");
+  const items = shown.map(it => `<li><span>${ccHref(it.href) ? `<a href="${ccHref(it.href)}" target="_blank" rel="noopener">${esc(it.title)}</a>` : esc(it.title)}${it.macOnly ? ' <span class="ccmac">on Mac</span>' : ""}${it.subtitle ? `<small>${esc(it.subtitle)}</small>` : ""}</span>${it.badge ? `<span class="ccbadge">${esc(it.badge)}</span>` : ""}</li>`).join("")
+    + (all.length > 8 ? `<li><button class="linkbtn" data-more="${esc(p.id)}">${open ? "Show less" : `+${all.length - 8} more`}</button></li>` : "");
   const idea = ccIdeasBlock(ideas);
   const thin = p.status === "error" || (p.status === "not-connected" && !p.kpis.length);
-  return `<section class="cccard" id="card-${p.id}" style="--c:${ccColor(p.id)}">
+  return `<section class="cccard" id="card-${esc(p.id)}" style="--c:${ccColor(p.id)}">
     <h3><span class="ccdot" style="--c:${dot}"></span>${esc(p.title)}</h3>
     ${p.note ? `<p class="ccnote ${p.status === "error" ? "ccred" : ""}">${esc(p.note)}</p>` : ""}
     ${thin ? "" : `${kpis ? `<div class="cckpis">${kpis}</div>` : ""}${needs ? `<ul class="ccneeds">${needs}</ul>` : ""}${items ? `<ul class="ccitems">${items}</ul>` : ""}${idea}`}
@@ -997,6 +1002,8 @@ $("#ccProjects").addEventListener("click", e => {
 $("#ccProjects").addEventListener("keydown", e => { if (e.target.id === "ccPass" && e.key === "Enter") $("#ccUnlock").click(); });
 $("#refreshBtn").addEventListener("click", () => ccLoad());
 setInterval(() => { if (!document.hidden) ccLoad(); }, AUTO_MS);
+// Phones freeze timers in background tabs: re-check (and re-colour the age) on return.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) return ccLoad(); });
 const ccShortsRender = renderAll;
 renderAll = function () { ccShortsRender(); if (cc.tab === "today") ccRender(); };
 
